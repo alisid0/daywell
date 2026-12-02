@@ -4,11 +4,13 @@ A cosy home for Move, Relax, Eat and Sleep, with one host and a quiet place to p
 
 Built with React, TypeScript, Vinext, shadcn/ui and Cloudflare D1.
 
-**Private phone hosting:** an owner-only Cloudflare Workers/D1 test app is deployed. See the [private tester guide](docs/private-tester-guide.md) and [deployment evidence](docs/handover/2026-10-10-response-router.md). Food AI is connected: a synthetic label passed local and hosted photo analysis, and hosted portion correction updated calories and sugar correctly without saving a test record. Actual phone/live-voice, varied real-food accuracy and separate tester-account checks remain. The [hosting guide](docs/cloudflare-hosting.md) covers repeatable builds and deployment.
+**Private phone hosting:** an owner-only Cloudflare Workers/D1 test app is deployed. See the [private tester guide](docs/private-tester-guide.md) and [deployment evidence](docs/handover/2026-10-10-response-router.md). Food AI is connected: a synthetic label passed local and hosted photo analysis, and hosted portion correction updated calories and sugar correctly without saving a test record. Real-phone use, varied real-food accuracy and separate tester-account checks on the hosted app remain. The [hosting guide](docs/cloudflare-hosting.md) covers repeatable builds and deployment.
 
-**Recorded-first responses:** the deployed [shared router](docs/response-routing.md) checks local commands and exact playable clips before optional JEV matching or new ElevenLabs responses. JEV remains off until its separate key and accuracy test are available. See the [implementation and deployment evidence](docs/handover/2026-10-10-response-router.md). Continuous live conversations still generate subsequent turns through ElevenLabs.
+**Recorded-first responses:** the [shared router](docs/response-routing.md) checks local commands and exact playable clips first. Anything else goes to the Plus assistant, a typed AI chat that reads only the areas the person has turned on ([22 October handover](docs/handover/2026-10-22-plus-assistant.md)). See the [router's implementation and deployment evidence](docs/handover/2026-10-10-response-router.md).
 
-**Current release direction:** prepare Android and iPhone versions, keeping 5 November 2026 as the working release-review checkpoint. The [9 October launch assessment](docs/launch-readiness-2026-10-09.md) records the remaining blockers and a conditional 6–8 week estimate for public availability in both stores. See the [mobile release plan](docs/mobile-release-plan.md) for scope and acceptance checks. The private web app is not a store-ready release, and the estimates are not approval guarantees.
+**No live voice:** the owner set live AI voice aside on 12 October 2026 so that paying users never hit a limit. The app stopped starting ElevenLabs conversations on 22 October, and the code for them has been removed. ElevenLabs is still used to make Daywell's recorded audio. Talking to Daywell uses the device's own speech recognition and voice.
+
+**Current release direction:** launch on Google Play and the App Store, paid-only with a demo and two plans, at daywell.date. The [store launch plan](docs/store-launch.md) records the owner's decisions and what each store still needs; subscriptions, the demo and the store listings are not started. The [mobile release plan](docs/mobile-release-plan.md) holds the scope and acceptance checks, and its dates have passed. The private web app is not a store-ready release.
 
 **Working on either machine? GitHub is the source of truth.** Read [the shared session workflow](docs/github-workflow.md): fetch before starting, then commit, push and verify the GitHub handover before ending each session. A local preview is not a saved or merged version. Coding assistants must also read [AGENTS.md](AGENTS.md); [CLAUDE.md](CLAUDE.md) points to the same rules.
 
@@ -24,7 +26,7 @@ The selected **Cosy cove** is the default for new browsers; existing appearance 
 
 Focus, timers and alarms are the **Everyday extras** on Today. Alarms and encouragement require the app to remain open. This is a local wellbeing MVP, not a medical or validated longevity product.
 
-## Connect ElevenLabs
+## Recorded audio and ElevenLabs
 
 ### Reusable audio: Just listen
 
@@ -36,31 +38,20 @@ The product boundary is in [the general-wellness policy](docs/general-wellness-s
 
 Each clip is generated once and shipped as an MP3. Listening opens no microphone, live agent, language-model or speech-generation request; ordinary asset delivery still has hosting/bandwidth costs. Playback starts only after a tap and stops on another clip, navigation, hiding the page or starting voice. The words remain readable if an audio file is unavailable. These are brief reusable replies, not full sessions or personalised answers. All short clips use Daywell's existing Eric host voice, with a slower pace for Relax and Sleep; the mascot provides visual company.
 
-Scripts live in `lib/audio-library.ts`; hashed audio assets and the transcript manifest live in `public/audio-library/`. The player refuses to play a recording when its text no longer matches the script. Existing live-agent conversations remain separately metered; adding this library to an agent knowledge base alone would not avoid live-session charges. Subscription access and usage caps still need production billing integration.
+Scripts live in `lib/audio-library.ts`; hashed audio assets and the transcript manifest live in `public/audio-library/`. The player refuses to play a recording when its text no longer matches the script. Subscription access and usage caps still need production billing integration.
 
 To update recordings, edit scripts and run `npm run audio:plan` for an offline estimate, then `npm run audio:generate` for missing or changed clips. Voice/model configuration is in `config/audio-generation.json`. Generation uses the private key from the environment or ignored `.dev.vars`, checks the existing paid-plan allowance, limits a batch to 85,000 characters and preserves a 20,000-credit reserve. It never upgrades a plan or intentionally requests overage. `-- --limit 10` generates at most ten missing clips. A failed batch saves successful clips; review the provider's usage before retrying an ambiguous failed request. Provider credit reporting may be delayed. Review spoken content before public release.
 
-### Live conversation
+### Live conversation (removed)
 
-For direct key entry, open **Voice Setup** at `/voice-setup`, paste your key in the masked **ElevenLabs API key** field and choose **Save key**. You can add an agent ID in the optional section now or later. This form saves local settings; it does not verify credentials or create an agent. It is available only in the signed-in, loopback development preview. Secrets are never returned by the setup endpoint, and Vite blocks direct access to `.dev.vars` files.
+Daywell no longer holds live voice conversations (owner decision, 12 October 2026; see the [store launch plan](docs/store-launch.md)). The `/api/voice` route and the ElevenLabs conversation client are gone, and `@elevenlabs/client` is no longer a dependency.
 
-To verify credentials or create a prepared Daywell agent:
+What remains, for the owner's local set-up:
 
-1. Open **Connect voice.cmd**, or run `npm run voice:setup`.
-2. Enter an existing dedicated agent ID, or **NEW** to create the prepared Daywell agent.
-3. Enter the key at the hidden prompt. It is verified against ElevenLabs and written to ignored `.dev.vars`; existing unrelated settings are preserved. Do not paste the key into chat or source code.
-4. Restart the local preview and reload. **Voice & company** shows whether credentials are configured. A successful live conversation is the final connection test.
+- **Voice Setup** at `/voice-setup`, in the signed-in, loopback development preview only, saves keys to ignored `.dev.vars`: the OpenAI key for food photos and the assistant, the JEV picker key, and the ElevenLabs key that the audio generation scripts use. Secrets are never returned by the set-up endpoint, and Vite blocks direct access to `.dev.vars` files. The page still shows the old steps for connecting a live agent; they no longer do anything in the app.
+- **Connect voice.cmd** and `npm run voice:setup` verify an ElevenLabs key and can create the agent described in `config/daywell-agent.json`. The app doesn't use that agent.
 
-The owner guide at `/voice-setup` includes instructions and the complete `config/daywell-agent.json` configuration. Existing agents must have the Daywell prompt and `daywell_request` client tool, signed-URL authentication enabled, no hostname allowlist, and the documented client events enabled. Creating an agent needs Agents write access. Review the chosen voice/model and transcript retention in ElevenLabs; the prepared configuration disables audio recording. Usage is billed to your ElevenLabs account.
-
-The server checks sign-in, same origin and six starts per ten-minute window per user in D1 before requesting a short-lived signed URL. The API key never reaches client code. No saved journal entries are sent to the agent. Audio/text are sent only after the user accepts the connection notice. Agent tools may propose bounded changes; they cannot confirm, undo or delete. Use the on-screen **Do this** button to save. Conversations stop on hiding/leaving the tab, navigating to another area or after 15 minutes. AI chat is available under **Type instead**.
-
-Local browser speech remains available when ElevenLabs is unconfigured; it uses the browser's speech service, not the AI agent. Meal photo recognition and wearable integrations are outside this MVP.
-
-Before public hosting, use a trusted authentication gateway (the existing server expects authenticated-user headers) and hosted D1, set the two ElevenLabs secrets on the server, review provider retention/cost settings and verify the agent end to end. The local loopback identity is for development only. Never expose the development server publicly.
-
-Implementation references: [ElevenLabs JavaScript SDK](https://elevenlabs.io/docs/eleven-agents/libraries/java-script), [private agent authentication](https://elevenlabs.io/docs/eleven-agents/customization/authentication), [client tools](https://elevenlabs.io/docs/eleven-agents/customization/tools/client-tools).
-
+Before public hosting, use a trusted sign-in (the [email sign-in](docs/sign-in.md) built for the public app) and hosted D1, and keep provider keys as server secrets. The local loopback identity is for development only. Never expose the development server publicly.
 ## Single-host experience
 
 The MVP uses the approved illustrated companion family, with minimal fur motion and quiet expressions for the active helper. Smaller portraits stay still. **Gentle companion movement** can be switched off in **Voice & company** or beside the quiet spaces and routine player; device reduced-motion preferences take precedence. Animation uses local assets and makes no AI or voice-generation requests. See [the companion animation guide](docs/mascot-animations.md) for assets, behaviour and verification.
@@ -85,7 +76,7 @@ under **Your tools & saved day**, the bottom bar, and the sidebar in the classic
 - Saved activities survive reload; encouragement does not replay missed cues.
   Keep Daywell open for timers, alarms and spoken guidance.
 
-Without credentials, Daywell uses bounded everyday commands plus friendly replies to greetings, thanks and help requests. “Hello”, “Hi Daywell” and “What can you do?” need no AI call, and do not save anything or dismiss a pending plan. A greeting can precede a supported command, such as “Hello Daywell, focus for ten minutes”. New local replies and browser speech errors scroll into view above the phone menu. Connecting an ElevenLabs agent enables open voice and AI text conversations. Credentials belong to each checkout's ignored local setup; switching previews does not copy them through GitHub.
+Without credentials, Daywell uses bounded everyday commands plus friendly replies to greetings, thanks and help requests. “Hello”, “Hi Daywell” and “What can you do?” need no AI call, and do not save anything or dismiss a pending plan. A greeting can precede a supported command, such as “Hello Daywell, focus for ten minutes”. New local replies and browser speech errors scroll into view above the phone menu. With an OpenAI key on the server, other requests go to the Plus assistant. Credentials belong to each checkout's ignored local setup; switching previews does not copy them through GitHub.
 Use **Things you can say** for supported phrases. Examples include “Add milk
 and focus on my email for ten minutes”, “Help me wind down”, “Start a walk for
 fifteen minutes”, “Set an alarm for 7 am”, “Log a meal”, and “Undo that”.
@@ -285,13 +276,9 @@ remain. Never run it against the owner's everyday database. See the
 [8 October end-to-end report](docs/handover/2026-10-08-end-to-end-testing.md)
 for browser coverage and remaining hosted/device acceptance gates.
 
-## Optional AI adapter
+## AI services
 
-The current host uses browser speech and the bounded commands described above.
-The older photo/AI capture components remain in source for future integration
-and are no longer the primary entry point. The optional server adapter in
-`app/api/capture/route.ts` is inactive without server credentials; open-ended
-The older OpenAI capture adapter and photo analysis remain unconnected and unverified. ElevenLabs conversation is integrated separately as described above.
+Food photos, receipt photos and spoken food descriptions go through `app/api/capture/route.ts`, and the Plus assistant through `app/api/assistant/route.ts`. Both use OpenAI and are inactive without the server's key; adding food and plans by hand always works. Before anything is sent, the person is asked for permission, and AI replies can be reported ([AI reports](docs/ai-reports.md)).
 
 Keep keys in local secret files or hosting secrets, never in client code or
 Git. `.env.example` is a blank template. `.env*`, `.dev.vars*`, runtime state,
@@ -343,11 +330,11 @@ Dependabot opens weekly pull requests for dependency updates; they go through th
 
 The Eat screen at `/eat` now connects **Food basket · Next meals · Shopping** to `/api/food`: persistent ingredient amounts, editable meal plans over two/three/seven days, derived shopping, actual bought packs, partial cooking, leftovers, meal history and guarded undo. It retains drafts when switching areas and requires review after a conflicting save. Three editable recipe starting ideas are included; ingredient-photo assistance, online identity and native builds remain open. See [the food inventory contract](docs/food-inventory.md) for migrations 0002/0003 and verification limits.
 
-- Live voice: 6 conversation starts per person per 10 minutes.
 - Photo and voice capture: 20 checks per person per day.
+- Plus assistant: 300 messages per person per day, which only stops scripts.
 - Saved entries: up to 20,000 per person; edits to existing entries always fit.
 
-Allowances are counted in the `usage_limits` table (migration `0001`) and set in `lib/request-guards.ts`. A monthly live-voice allowance is still to be decided.
+Allowances are counted in the `usage_limits` table (migration `0001`) and set in `lib/request-guards.ts`; see [usage limits](docs/usage-limits.md). The live-voice allowances there are no longer used.
 
 ## Project map
 

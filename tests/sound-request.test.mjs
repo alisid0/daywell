@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHostRequest } from '../lib/host.ts';
-import { safeAgentRequest } from '../lib/voice-tools.ts';
 import { routeReply } from '../lib/response-router.ts';
 
 test('song requests offer existing sounds without pretending to sing or starting playback', () => {
@@ -19,11 +18,9 @@ test('song requests offer existing sounds without pretending to sing or starting
 test('explicit sound requests open the correct collection without generating or saving', async () => {
   for (const [phrase, area, music] of [['Open sleep sounds', 'sleep', false], ['Show me music in Sleep', 'sleep', true], ['Play relaxing sounds', undefined, false], ['Open music in Relax', 'relax', true], ['Can you play some gentle music?', undefined, true]]) {
     assert.deepEqual(parseHostRequest(phrase), { type: 'sounds', intent: 'open', area, music });
-    assert.equal(safeAgentRequest({request:phrase}), phrase);
     const decision = await routeReply({text:phrase,area:'today',replies:[],allowAi:true,pick:()=>{throw Error('Must not call JEV');}});
     assert.equal(decision.kind, 'local');
   }
-  for (const phrase of ['Suggest music', 'Suggest sleep sounds', 'Sing me a song']) assert.equal(safeAgentRequest({request:phrase}),phrase);
 });
 
 test('negation, unrelated uses and compound instructions never trigger the sound shortcut', () => {

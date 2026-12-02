@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHostRequest, entriesForActions } from '../lib/host.ts';
-import { safeAgentRequest } from '../lib/voice-tools.ts';
 import { timerSnapshot, timerStatusReply, timerConversationContext } from '../lib/timer-context.ts';
 import { timerMinutes } from '../lib/timer-intent.ts';
 import { foodNarration } from '../lib/food-narration.ts';
@@ -11,7 +10,6 @@ test('natural gaming requests prepare a labelled timer, with words and hours',()
   for(const text of ['I would want to play PlayStation for one hour','I want to play a game for an hour',"I'd like to watch TV for half an hour",'Read a book for 1 hour 30 minutes','Set a timer for two hours']) {
     const request=parseHostRequest(text); assert.equal(request.type,'plan',text);
     assert.equal(request.actions[0].type,'activity');assert.equal(request.actions[0].companion,'tock');
-    assert.equal(safeAgentRequest({request:text}),text);
   }
   const request=parseHostRequest('I would want to play PlayStation for one hour');
   assert.equal(request.actions[0].title,'Play PlayStation');assert.equal(request.actions[0].minutes,60);
@@ -34,9 +32,8 @@ test('status is read-only and current across start, pause, resume and completion
   assert.match(timerStatusReply({...running,endAt:null,remaining:900},61000),/paused.*15 minutes/);
   assert.equal(timerSnapshot(running,3601000).state,'finished');
   for(const text of ['How much time is left?','Is my timer running?','Timer status']) {
-    assert.equal(parseHostRequest(text).type,'timer-status');assert.equal(safeAgentRequest({request:text}),text);
+    assert.equal(parseHostRequest(text).type,'timer-status');
   }
-  for(const text of ['Do this','yes','undo','pause']) assert.equal(safeAgentRequest({request:text}),null);
 });
 test('conversation context whitelists the timer and keeps proposals uncommitted',()=>{
   const context=timerConversationContext({title:'Game',duration:60,remaining:60,endAt:null,privateNotes:'SECRET'},['Start a 60-minute timer'],1000);

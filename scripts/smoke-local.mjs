@@ -39,15 +39,13 @@ for (const path of ["/", "/eat", "/calendar", "/welcome", "/audio-library", "/me
   checks++;
 }
 
-for (const path of ["state", "food", "voice", "capture"]) {
+for (const path of ["state", "food", "capture"]) {
   await expectStatus(await request(`/api/${path}`), 401, `anonymous ${path}`);
   await expectStatus(await request(`/api/${path}`, { headers: { "oai-authenticated-user-id": "forged-test-user" } }), 401, `forged identity ${path}`);
   await expectStatus(await post(`/api/${path}`, {}, { Origin: "https://unrelated.invalid" }), 403, `cross-origin ${path}`);
 }
-const voice = await expectStatus(await get("/api/voice"), 200, "voice configuration");
 const capture = await expectStatus(await get("/api/capture"), 200, "capture configuration");
 // Never start a real paid service or send a picture/audio during this smoke test.
-if (!voice.configured) await expectStatus(await post("/api/voice", {}), 503, "unconfigured voice fallback");
 if (!capture.connected) await expectStatus(await post("/api/capture", {}), 503, "unconfigured capture fallback");
 for (const body of [null, 42, [], { action: "upsert", entries: [null] }, { action: "upsert", entries: [] }]) {
   await expectStatus(await post("/api/state", body), 400, "invalid state envelope");

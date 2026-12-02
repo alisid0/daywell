@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFile, access, readdir } from 'node:fs/promises';
 import { wellnessBoundary, wellnessInstructions } from '../lib/wellness-scope.ts';
 import { parseHostRequest } from '../lib/host.ts';
-import { safeAgentRequest } from '../lib/voice-tools.ts';
 import { audioResponses, searchAudioResponses } from '../lib/audio-library.ts';
 
 const read = async path => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
@@ -18,7 +17,6 @@ test('explicit clinical and substance requests get a boundary rather than execut
   ]) {
     assert.match(wellnessBoundary(request), /cannot give medical or clinical advice/, request);
     assert.equal(parseHostRequest(request).type, 'reply', request);
-    assert.equal(safeAgentRequest({request}), null, request);
   }
 });
 
@@ -28,7 +26,6 @@ test('explicit danger gets concise signposting with no diagnosis or treatment in
     assert.equal(result.type, 'reply');
     assert.match(result.message, /local emergency services now/);
     assert.doesNotMatch(result.message, /999|111|inhale|exhale|adrenaline|diagnos|probably|panic/);
-    assert.equal(safeAgentRequest({request}), null);
   }
 });
 

@@ -29,6 +29,20 @@
       "when": 1791303542215,
       "tag": "0003_food_history_index",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1791763200000,
+      "tag": "0005_ai_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1791849600000,
+      "tag": "0006_email_sign_in",
+      "breakpoints": true
     }
   ]
 }

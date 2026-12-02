@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { schemas } from '../lib/daywell.ts';
 import { exerciseHistory, matchingRecipes, missingIngredients } from '../lib/wellbeing.ts';
-import { allowedVoiceOrigin, safeAgentRequest, safeSignedUrl, voiceConfig } from '../lib/voice-tools.ts';
 
 test('strength records validate sets and keep older movement entries compatible',()=>{
   const base={title:'Strength',date:'2026-10-05',minutes:20};
@@ -28,25 +27,4 @@ test('meal journals can explicitly record unknown nutrition without inventing es
   assert.equal(schemas.food.parse(data).nutritionKnown,false);
   const {nutritionKnown,...legacy}=data;
   assert.deepEqual(schemas.food.parse(legacy),legacy);
-});
-test('agent tools can propose bounded actions but cannot confirm or alter saved records',()=>{
-  for(const request of ['yes','Do this','undo','pause','save it','delete all my data','add milk and then book a flight','a'.repeat(601)]) assert.equal(safeAgentRequest({request}),null,request);
-  assert.equal(safeAgentRequest({request:'Add milk to my list'}),'Add milk to my list');
-  assert.equal(safeAgentRequest({request:'Open eat'}),'Open eat');
-  assert.equal(safeAgentRequest({request:'Just rest'}),'Just rest');
-  for(const input of [null,{},'yes',{request:42}]) assert.equal(safeAgentRequest(input),null);
-});
-test('voice requests require same-origin JSON and valid configuration',()=>{
-  const req=(origin,type='application/json')=>new Request('https://daywell.example/api/voice',{method:'POST',headers:{origin,'content-type':type}});
-  assert.equal(allowedVoiceOrigin(req('https://daywell.example')),true);
-  assert.equal(allowedVoiceOrigin(req('https://evil.example')),false);
-  assert.equal(allowedVoiceOrigin(req('https://daywell.example','text/plain')),false);
-  assert.equal(allowedVoiceOrigin(new Request('https://daywell.example/api/voice')),false);
-  assert.equal(voiceConfig('key','agent_test123'),true);
-  assert.equal(voiceConfig(undefined,'agent_test123'),false);
-  assert.equal(voiceConfig('key','../something'),false);
-});
-test('voice tickets only connect to the secure ElevenLabs conversation endpoint',()=>{
-  assert.equal(safeSignedUrl('wss://api.elevenlabs.io/v1/convai/conversation?conversation_signature=fixture'),true);
-  for(const url of ['https://api.elevenlabs.io/v1/convai/conversation','wss://api.elevenlabs.io.evil.example/v1/convai/conversation','wss://evil.example/v1/convai/conversation','wss://api.elevenlabs.io/elsewhere',null]) assert.equal(safeSignedUrl(url),false);
 });

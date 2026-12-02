@@ -1,0 +1,15 @@
+{
+  "name": "daywell-avatar-3d-claude",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5180",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5181",
+    "phone": "vite preview --host 0.0.0.0 --port 5181"
+  },
+  "devDependencies": {
+    "three": "0.187.0",
+    "vite": "8.3.2"
+  }
+}
